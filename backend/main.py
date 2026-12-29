@@ -7,6 +7,7 @@ from resume import Resume, parse_resume
 from generate import generate_site
 from fastapi.middleware.cors import CORSMiddleware
 from edit import EditRequest, edit_site
+import os
 
 app = FastAPI()  # the application object that uvicorn runs
 
