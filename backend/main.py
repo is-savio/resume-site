@@ -4,9 +4,18 @@ import pymupdf  # PyMuPDF: opens PDF files and reads their text
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from pydantic import BaseModel  # describes and validates the shape of data
 from resume import Resume, parse_resume
-from generate import generate_site, save_site
+from generate import generate_site
+from fastapi.middleware.cors import CORSMiddleware
+from edit import EditRequest, edit_site
 
 app = FastAPI()  # the application object that uvicorn runs
+
+app.add_middleware(
+    CORSMiddleware,
+   allow_origins=["http://localhost:5173", os.getenv("FRONTEND_URL", "")],
+    allow_methods=["*"],                      # any HTTP method
+    allow_headers=["*"],                      # any request header
+)
 
 MAX_SIZE = 5 * 1024 * 1024  # 5 MB written in bytes
 
@@ -84,9 +93,18 @@ def upload(file: UploadFile = File(...)):  # File(...) means a file is required
 def generate(resume: Resume):      # reads the resume JSON from the request body
     try:
         site = generate_site(resume)
-        save_site(site)
     except Exception as error:
         print(error)
         raise HTTPException(status_code=502, detail="Website generation failed.")
 
     return site.model_dump()       # {"html": "...", "css": "..."}
+
+@app.post("/edit")
+def edit(body: EditRequest):
+    try:
+        result = edit_site(body)
+    except Exception as error:
+        print(error)
+        raise HTTPException(status_code=502, detail="The edit failed. Try again.")
+
+    return result.model_dump()
